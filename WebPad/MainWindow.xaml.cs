@@ -6,7 +6,6 @@ using System.Windows.Input;
 using System.Windows.Media.Imaging;
 using System.Xml.Serialization;
 using WebPad.CodeCompletion;
-using WebPad.Persistence;
 using WebPad.Preferences;
 using WebPad.Properties;
 using WebPad.Rendering;
@@ -131,13 +130,16 @@ namespace WebPad
 
         #endregion
 
-        nac.Database.SQLite.Database db = null;
-
         private static nac.Logging.Logger log = new();
 
         public MainWindow()
         {
             InitializeComponent();
+
+            // The DB layer is UI-agnostic now; inject the settings-provided database path
+            // before anything touches recent files.
+            Utilities.DBManager.DatabaseFilePath = Settings.Default.DatabaseFilePath;
+
             this.Model = new MainWindowModel();
 
             populateListOfRecentFiles().ContinueWith((t) =>
@@ -881,7 +883,7 @@ namespace WebPad
 
         private void RecentFileClearAllItemsMenuItem_Click(object sender, RoutedEventArgs e)
         {
-            db.Command("delete from RecentFiles");
+            Utilities.DBManager.ClearAllRecentFiles();
             this.Model.RecentFiles.Clear();
         }
 

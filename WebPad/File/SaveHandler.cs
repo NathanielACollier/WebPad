@@ -1,59 +1,17 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
+﻿using System.Windows.Forms;
+using WebPad.Core;
 using WebPad.UserControls;
-using System.Windows.Forms;
-using WebPad.Persistence;
-using System.Xml.Serialization;
-using WebPad.Rendering;
+using System.Xml.Linq;
 
 namespace WebPad.File
 {
+    /// <summary>
+    /// WPF-side file save handler. Shows the save dialog and delegates all writing
+    /// to <see cref="SnippetFileSaver"/> in WebPad.Core, so a future Avalonia shell
+    /// can reuse the same save logic.
+    /// </summary>
     public class SaveHandler
     {
-        private static nac.Logging.Logger log = new();
-
-
-
-        public enum SaveType
-        {
-            HTML, WebPad
-        };
-
-        private static void SaveToWebFile(SnippetDocumentControl snippetControl, string filePath)
-        {
-            var doc = SaveToXDocument(snippetControl);
-            log.Info($"Saving to {filePath}");
-            doc.Save(filePath);
-
-            if(!string.IsNullOrWhiteSpace(snippetControl.ExternalHtmlPath))
-            {
-                var fullExtHtmlPath = Utilities.PathUtilities.MakeAbsolutePath(filePath, snippetControl.ExternalHtmlPath);
-                log.Info($"Saving html to external document: [relative={snippetControl.ExternalHtmlPath},full={fullExtHtmlPath}]");
-
-                if(System.IO.File.Exists(fullExtHtmlPath))
-                {
-                    // save all the html to it
-                    System.IO.File.WriteAllText(fullExtHtmlPath, snippetControl.Html);
-                }else
-                {
-                    log.Error($"External html file: [{fullExtHtmlPath}] does not exist");
-                }
-            }
-        }
-
-        public static System.Xml.Linq.XDocument SaveToXDocument( SnippetDocumentControl snippetControl)
-        {
-            var snippetData = new Snippet(snippetControl);
-
-            var doc = Utilities.XmlSerialization.Serialize<Snippet>(snippetData);
-
-            return doc;
-        }
-
-
-
         private static string GetNewFilePath(SnippetDocumentControl snippet)
         {
             SaveFileDialog dialog = new SaveFileDialog
@@ -69,11 +27,15 @@ namespace WebPad.File
             return dialog.FileName;
         }
 
+        public static XDocument SaveToXDocument(SnippetDocumentControl snippetControl)
+        {
+            return SnippetFileSaver.SaveToXDocument(snippetControl.CaptureDocument());
+        }
+
         /// <summary>
         /// 
         /// </summary>
         /// <param name="snippet"></param>
-        /// <param name="type"></param>
         /// <param name="saveAs">If false an attempt will be made to save the file back to it's original name or a new name if the file doesn't exist.
         ///                         If true it will save it to a new name no matter what
         ///                         This should enable save as functionality</param>
@@ -94,32 +56,14 @@ namespace WebPad.File
             // make sure the filepath is not null or empty, because that might indicate the user canceled out of saving and we want to go back
             if (!string.IsNullOrEmpty(filePath))
             {
-                log.Info($"Saving file to {filePath}");
-                string fileExt = System.IO.Path.GetExtension(filePath);
-                
-                if (new[] { ".html", ".htm" }.Contains(fileExt,
-                        StringComparer.OrdinalIgnoreCase))
-                {
-                    File.SaveToHtmlHandler.Save(snippet, filePath);
-                }else if (string.Equals(fileExt, ".web", StringComparison.OrdinalIgnoreCase))
-                {
-                    SaveToWebFile(snippet, filePath);
-                }
-                else
-                {
-                    throw new Exception($"File extension [ext={fileExt}] is not a supported file type");
-                }
+                var document = snippet.CaptureDocument();
 
-                snippet.SaveFilePath = filePath; // this filepath may have changed
-                snippet.IsModified = false;
-                log.Info("Saving file success");
+                SnippetFileSaver.Save(document, filePath);
 
+                // propagate any file-state changes back to the UI control
+                snippet.SaveFilePath = document.SaveFilePath;
+                snippet.IsModified = document.IsModified;
             }
         }
-        
-        
-        
-        
-        
     }
 }

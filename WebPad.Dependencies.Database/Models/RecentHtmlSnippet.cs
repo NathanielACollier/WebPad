@@ -1,8 +1,4 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace WebPad.Models
 {
@@ -31,11 +27,11 @@ namespace WebPad.Models
         }
 
 
-        public nac.wpf.utilities.RelayCommand OpenCommand
+        public RelayCommand OpenCommand
         {
             get
             {
-                return new nac.wpf.utilities.RelayCommand((param) =>
+                return new RelayCommand((param) =>
                 {
                     this.OnOpen?.Invoke(this, null);
                 });

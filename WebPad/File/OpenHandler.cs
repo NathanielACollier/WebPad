@@ -1,73 +1,40 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Windows.Forms;
+﻿using System.Windows.Forms;
+using WebPad.Core;
 using WebPad.UserControls;
-using WebPad.Persistence;
-using System.Xml.Serialization;
-using System.IO;
 using System.Xml.Linq;
 
 namespace WebPad.File
 {
+    /// <summary>
+    /// WPF-side file open handler. Shows the file dialog and maps the UI-agnostic
+    /// <see cref="SnippetDocument"/> produced by <see cref="SnippetFileOpener"/>
+    /// into a <see cref="SnippetDocumentControl"/>. All parsing logic lives in
+    /// WebPad.Core so a future Avalonia shell can reuse it.
+    /// </summary>
     public class OpenHandler
     {
-        private static nac.Logging.Logger log = new();
-
-        private static SnippetDocumentControl GetSnippetControlFromSnippet( Snippet snippetData, string webPadFilePath = null)
+        private static SnippetDocumentControl ToSnippetDocumentControl(SnippetDocument document)
         {
-            SnippetDocumentControl snippet = null;
-
-            if (snippetData != null)
+            var snippet = new SnippetDocumentControl
             {
-                snippet = new SnippetDocumentControl
-                {
-                    CSS = snippetData.CSS,
-                    Html = snippetData.Html,
-                    Javascript = snippetData.Javascript,
-                    References = snippetData.References,
-                    ExternalHtmlPath = snippetData.externalHtmlFile,
-                    SaveFilePath = webPadFilePath,
-                    BaseHref = snippetData.baseHref
-                };
-
-                if( System.IO.File.Exists(webPadFilePath) && !string.IsNullOrWhiteSpace(snippetData.externalHtmlFile))
-                {
-                    var fullPath = Utilities.PathUtilities.MakeAbsolutePath(webPadFilePath, snippetData.externalHtmlFile);
-
-                    if(System.IO.File.Exists(fullPath))
-                    {
-                        snippet.Html = System.IO.File.ReadAllText(fullPath);
-                    }else
-                    {
-                        log.Error($"External html file {fullPath} does not exist");
-                    }
-                }
-            }
-            else
-            {
-                throw new Exception(string.Format("Unable to parse data from {0}", webPadFilePath));
-            }
+                CSS = document.Css,
+                Html = document.Html,
+                Javascript = document.Javascript,
+                References = document.References,
+                ExternalHtmlPath = document.ExternalHtmlPath,
+                SaveFilePath = document.SaveFilePath,
+                BaseHref = document.BaseHref
+            };
 
             return snippet;
         }
 
         public static SnippetDocumentControl ParseSnippetFromWebPadXML(XDocument doc)
         {
-            var snippetData = Utilities.XmlSerialization.Deserialize<Snippet>(doc);
+            var document = SnippetFileOpener.ParseSnippetFromWebPadXml(doc);
 
-            return GetSnippetControlFromSnippet(snippetData);
+            return ToSnippetDocumentControl(document);
         }
-
-        private static SnippetDocumentControl ParseSnippetFromWebPadFile(string webPadFilePath)
-        {
-            var doc = XDocument.Load(webPadFilePath);
-            var snippetData = Utilities.XmlSerialization.Deserialize<Snippet>(doc);
-
-            return GetSnippetControlFromSnippet(snippetData, webPadFilePath);
-        }
-
 
         public static SnippetDocumentControl Open(SnippetDocumentControl currentDoc)
         {
@@ -93,35 +60,9 @@ namespace WebPad.File
 
         public static SnippetDocumentControl Open( string filePath)
         {
-            SnippetDocumentControl snippet = null;
-            string fileExt = System.IO.Path.GetExtension(filePath);
+            var document = SnippetFileOpener.Open(filePath);
 
-            if (new[] { ".html", ".htm" }.Contains(fileExt,
-                    StringComparer.OrdinalIgnoreCase))
-            {
-                snippet = Parsing.HTMLToSnippet.Parse(filePath);
-            }else if (string.Equals(fileExt, ".web", StringComparison.OrdinalIgnoreCase))
-            {
-                snippet = ParseSnippetFromWebPadFile(filePath);
-            }
-            else
-            {
-                throw new Exception($"File extension [ext={fileExt}] is not a supported file type");
-            }
-
-            // if there are no references add in the defaults
-            if (!snippet.References.Any())
-            {
-                snippet.References.AddDefaults();
-            }
-
-            // we just opened it so it isn't modified
-            snippet.IsModified = false;
-
-            return snippet;
+            return ToSnippetDocumentControl(document);
         }
-
-
-
     }
 }

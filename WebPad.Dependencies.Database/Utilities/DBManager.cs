@@ -1,14 +1,24 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using WebPad.Models;
 
 namespace WebPad.Utilities
 {
+    /// <summary>
+    /// SQLite-backed persistence for recent files and recent html snippets.
+    ///
+    /// This class is UI-agnostic. It used to read the database file path from
+    /// WPF user settings; the UI layer (e.g. the WPF shell at startup) must now
+    /// inject it via <see cref="DatabaseFilePath"/> before any data access.
+    /// </summary>
     public static class DBManager
     {
+        /// <summary>
+        /// The SQLite database file path. Must be set by the UI layer (composition root)
+        /// before the first data access; it used to come from WPF user settings.
+        /// </summary>
+        public static string DatabaseFilePath { get; set; }
+
         private static nac.Database.SQLite.Database __internalDatabaseRef;
 
         public static nac.Database.SQLite.Database db
@@ -26,7 +36,7 @@ namespace WebPad.Utilities
 
         private static void setupDatabase()
         {
-            __internalDatabaseRef = new nac.Database.SQLite.Database(Properties.Settings.Default.DatabaseFilePath);
+            __internalDatabaseRef = new nac.Database.SQLite.Database(DatabaseFilePath);
 
             __internalDatabaseRef.Command(@"
                 create table if not exists RecentFiles(
@@ -43,7 +53,7 @@ namespace WebPad.Utilities
                 )
             ");
         }
-        
+
 
 
         public static IEnumerable<Models.RecentFileModel> GetAllRecentFiles()
@@ -66,9 +76,9 @@ namespace WebPad.Utilities
         public static IEnumerable<Models.RecentHtmlSnippet> GetAllRecentHtmlSnippets()
         {
             var entries = db.Query(@"
-                select *
-                from HtmlSnippets
-            ");
+                    select *
+                    from HtmlSnippets
+                ");
 
             return entries.Select(dict => RecentHtmlSnippetRowToModel(dict));
         }
@@ -87,10 +97,10 @@ namespace WebPad.Utilities
         public static IEnumerable<Models.RecentHtmlSnippet> GetAllRecentHTMLSnippetsForBasePath(string basePath)
         {
             var entries = db.Query(@"
-                select *
-                from HtmlSnippets
-                where LOWER(BaseFilePath) = :base
-            ", new Dictionary<string, object>
+                    select *
+                    from HtmlSnippets
+                    where LOWER(BaseFilePath) = :base
+                ", new Dictionary<string, object>
             {
                 {":base", basePath.ToLower() }
             });
@@ -123,9 +133,9 @@ namespace WebPad.Utilities
                     from RecentFiles
                     where LOWER(FullPath) = :path
                 ", new Dictionary<string, object>
-                {
-                    {":path", file.Path.ToLower() }
-                });
+            {
+                {":path", file.Path.ToLower() }
+            });
 
             if (!existingEntryResult.Any())
             {
@@ -151,11 +161,11 @@ namespace WebPad.Utilities
             bool didAdd = false;
 
             var existingEntry = db.Query(@"
-                select *
-                from HtmlSnippets
-                where LOWER(baseFilePath) = :base AND
-                        LOWER(FilePath) = :path
-            ", new Dictionary<string, object>
+                    select *
+                    from HtmlSnippets
+                    where LOWER(baseFilePath) = :base AND
+                            LOWER(FilePath) = :path
+                ", new Dictionary<string, object>
             {
                 {":base", snippet.BaseFilePath.ToLower() },
                 {":path", snippet.FilePath.ToLower() }
@@ -179,7 +189,8 @@ namespace WebPad.Utilities
         }
 
 
-        public static void RemoveRecentFile(RecentFileModel file)
+
+        public static void RemoveRecentFile(Models.RecentFileModel file)
         {
             db.Command(@"
                 delete from RecentFiles

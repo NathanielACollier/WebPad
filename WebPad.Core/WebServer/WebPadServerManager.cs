@@ -1,21 +1,27 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Net;
-using System.Text;
-using System.Threading;
-using System.Windows.Threading;
+using WebPad.Core;
+using WebPad.Utilities;
 using nac.WebServer.lib;
 
 namespace WebPad.WebServer
 {
+    /// <summary>
+    /// In-process web server that serves a <see cref="SnippetDocument"/> for previewing:
+    /// the root URL renders the document as HTML, other URLs serve static files relative
+    /// to the document's save path / base href.
+    ///
+    /// This class is UI-agnostic. The document is pulled through <c>documentProvider</c>
+    /// on every request; the provider implementation is responsible for marshaling to
+    /// whatever thread its source lives on (the WPF shell marshals through its Dispatcher).
+    /// </summary>
     public class WebPadServerManager
     {
         private static nac.Logging.Logger log = new();
 
         private nac.WebServer.WebServerManager webManager = new();
 
-        private UserControls.SnippetDocumentControl control;
+        private readonly Func<SnippetDocument> _documentProvider;
 
         public bool IsRunning
         {
@@ -27,9 +33,9 @@ namespace WebPad.WebServer
             get { return webManager.Url; }
         }
 
-        public WebPadServerManager(UserControls.SnippetDocumentControl _ctrl)
+        public WebPadServerManager(Func<SnippetDocument> documentProvider)
         {
-            this.control = _ctrl;
+            this._documentProvider = documentProvider;
             this.webManager.OnNewRequest += WebManager_OnNewRequest;
 
             nac.WebServer.lib.Log.OnNewMessage += (_s, _args) =>
@@ -52,12 +58,8 @@ namespace WebPad.WebServer
         private void serveRootHtml(HttpListenerResponse response)
         {
             // serve webpage
-            string text = "";
-            // see: http://stackoverflow.com/questions/23442543/using-async-await-with-dispatcher-begininvoke
-            this.control.Dispatcher.InvokeAsync(() =>
-            {
-                text = Rendering.HtmlTemplate.GetDocumentText(this.control);
-            }).Wait();
+            var document = _documentProvider();
+            string text = Rendering.HtmlTemplate.GetDocumentText(document);
 
             response.WriteTextResponse("text/html", text);
         }
@@ -68,12 +70,14 @@ namespace WebPad.WebServer
             log.Info($"Incoming request: {request.Url.LocalPath}");
             string baseDirectory = null;
 
-            if (!string.IsNullOrWhiteSpace(this.control.SaveFilePath))
+            var document = _documentProvider();
+
+            if (!string.IsNullOrWhiteSpace(document.SaveFilePath))
             {
-                baseDirectory = System.IO.Path.GetDirectoryName(this.control.SaveFilePath) + "\\";
-                if (!string.IsNullOrWhiteSpace(this.control.BaseHref))
+                baseDirectory = System.IO.Path.GetDirectoryName(document.SaveFilePath) + "\\";
+                if (!string.IsNullOrWhiteSpace(document.BaseHref))
                 {
-                    baseDirectory = Utilities.PathUtilities.MakeAbsolutePath(baseDirectory, this.control.BaseHref);
+                    baseDirectory = PathUtilities.MakeAbsolutePath(baseDirectory, document.BaseHref);
                 }
                 log.Info($"Base Directory: {baseDirectory}");
                 // serve the image???
@@ -84,7 +88,7 @@ namespace WebPad.WebServer
                 if (System.IO.File.Exists(filePath))
                 {
                     string ext = System.IO.Path.GetExtension(filePath);
-                    var fileInfo = nac.WebServer.lib.HttpHelper.getFileServeInfo(ext);
+                    var fileInfo = HttpHelper.getFileServeInfo(ext);
 
                     if (!string.IsNullOrWhiteSpace(fileInfo.contentType))
                     {
@@ -108,16 +112,12 @@ namespace WebPad.WebServer
                     log.Warn($"File Not Found: {filePath}");
                     response.WriteTextResponse( "application/text", $"ERROR - No File Found at url [{request.Url.LocalPath}]");
                 }
-
-
             }
         }
 
         public void Start()
         {
             this.webManager.Start();
-
-
         }
 
         public void Stop()

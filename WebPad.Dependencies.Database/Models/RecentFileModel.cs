@@ -1,9 +1,4 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using System.Windows;
 using System.Windows.Input;
 
 namespace WebPad.Models
@@ -31,7 +26,7 @@ namespace WebPad.Models
         public ICommand OpenRecentFileCommand
         {
             get {
-                return new nac.wpf.utilities.RelayCommand(win =>
+                return new RelayCommand(win =>
                 {
                     this.OnOpen?.Invoke(this, null);
                 });
@@ -39,22 +34,22 @@ namespace WebPad.Models
         }
 
 
-        public nac.wpf.utilities.RelayCommand RenameCommand
+        public RelayCommand RenameCommand
         {
             get
             {
-                return new nac.wpf.utilities.RelayCommand((win) =>
+                return new RelayCommand((win) =>
                 {
                     this.OnRename?.Invoke(this, null);
                 });
             }
         }
 
-        public nac.wpf.utilities.RelayCommand RemoveCommand
+        public RelayCommand RemoveCommand
         {
             get
             {
-                return new nac.wpf.utilities.RelayCommand((win) =>
+                return new RelayCommand((win) =>
                 {
                     this.OnRemove?.Invoke(this, null);
                 });
@@ -62,11 +57,11 @@ namespace WebPad.Models
         }
 
 
-        public nac.wpf.utilities.RelayCommand ClearAllCommand
+        public RelayCommand ClearAllCommand
         {
             get
             {
-                return new nac.wpf.utilities.RelayCommand((win) =>
+                return new RelayCommand((win) =>
                 {
                     this.OnClearAll?.Invoke(this,null);
                 });

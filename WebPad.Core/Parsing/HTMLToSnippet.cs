@@ -1,41 +1,44 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.Linq;
-using System.Text;
+using WebPad.Core;
+using WebPad.Rendering;
 
 namespace WebPad.Parsing
 {
+    /// <summary>
+    /// Parses a plain HTML file into a UI-agnostic <see cref="SnippetDocument"/>.
+    /// </summary>
     public static class HTMLToSnippet
     {
 
-        public static WebPad.UserControls.SnippetDocumentControl Parse(string filePath)
+        public static SnippetDocument Parse(string filePath)
         {
-            WebPad.UserControls.SnippetDocumentControl snippet = new UserControls.SnippetDocumentControl();
+            SnippetDocument snippet = new SnippetDocument();
             HtmlAgilityPack.HtmlDocument doc = new HtmlAgilityPack.HtmlDocument();
 
             doc.Load(filePath);
 
             snippet.References = GetReferences(doc);
             snippet.Javascript = GetJavaScript(doc);
-            snippet.CSS = GetStyleSheets(doc);
+            snippet.Css = GetStyleSheets(doc);
             snippet.SaveFilePath = filePath;
             snippet.Html = GetBodyHTML(doc);
 
             return snippet;
         }
 
-        private static WebPad.Rendering.References GetReferences(HtmlAgilityPack.HtmlDocument doc)
+        private static References GetReferences(HtmlAgilityPack.HtmlDocument doc)
         {
-            WebPad.Rendering.References references = new Rendering.References();
+            References references = new References();
 
             var cssReferences = doc.DocumentNode.Descendants("link")
                                         .Where(node => node.Attributes.Contains("href") &&
                                                         node.Attributes.Contains("type") &&
                                                         string.Equals(node.Attributes["type"].Value, "text/css", StringComparison.OrdinalIgnoreCase)
                                                 )
-                                        .Select(node => new WebPad.Rendering.Reference
+                                        .Select(node => new Reference
                                         {
-                                            Type = Rendering.ReferenceTypes.Css,
+                                            Type = ReferenceTypes.Css,
                                             Url = node.Attributes["href"].Value
                                         })
                                         .ToList();
@@ -45,9 +48,9 @@ namespace WebPad.Parsing
                                                         node.Attributes.Contains("type") &&
                                                         string.Equals(node.Attributes["type"].Value, "text/javascript", StringComparison.OrdinalIgnoreCase)
                                                     )
-                                            .Select(node => new WebPad.Rendering.Reference
+                                            .Select(node => new Reference
                                             {
-                                                Type = Rendering.ReferenceTypes.Javascript,
+                                                Type = ReferenceTypes.Javascript,
                                                 Url = node.Attributes["src"].Value
                                             })
                                             .ToList();
@@ -65,6 +68,7 @@ namespace WebPad.Parsing
 
             return references;
         }
+
 
 
 

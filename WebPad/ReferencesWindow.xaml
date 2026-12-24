@@ -2,7 +2,7 @@
         Title="References" Height="300" Width="300"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" 
-        xmlns:Rendering="clr-namespace:WebPad.Rendering" 
+        xmlns:Rendering="clr-namespace:WebPad.Rendering;assembly=WebPad.Core" 
         >
     <Window.Resources>
         <CollectionViewSource x:Key="referencesView" />

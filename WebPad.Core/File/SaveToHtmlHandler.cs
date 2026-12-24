@@ -1,20 +1,25 @@
 ﻿using System;
+using System.Text;
 using HtmlAgilityPack;
+using WebPad.Core;
 using WebPad.Rendering;
-using WebPad.UserControls;
 
 namespace WebPad.File;
 
+/// <summary>
+/// Saves a <see cref="SnippetDocument"/> as a standalone .html/.htm file
+/// (CSS inlined as &lt;style&gt;, JavaScript inlined as &lt;script&gt;, references as links).
+/// </summary>
 public static class SaveToHtmlHandler
 {
     
-        public static void Save(SnippetDocumentControl snippet, string filePath)
+        public static void Save(SnippetDocument snippet, string filePath)
         {
             var doc = new HtmlAgilityPack.HtmlDocument();
             
             // use newlines with Stringbuilder so the document formats better than using @""
             var node = HtmlAgilityPack.HtmlNode.CreateNode(
-                new System.Text.StringBuilder()
+                new StringBuilder()
                     .AppendLine("<html>")
                     .AppendLine("<head></head>")
                     .AppendLine($"<body>{snippet.Html}</body>")
@@ -27,11 +32,11 @@ public static class SaveToHtmlHandler
             var body = doc.DocumentNode.SelectSingleNode("//body");
             
             // save CSS
-            if (!string.IsNullOrWhiteSpace(snippet.CSS))
+            if (!string.IsNullOrWhiteSpace(snippet.Css))
             {
                 var s = doc.CreateElement("style");
                 s.SetAttributeValue("type", "text/css");
-                s.AppendChild(doc.CreateTextNode(snippet.CSS));
+                s.AppendChild(doc.CreateTextNode(snippet.Css));
                 head.AppendChild(s);
             }
             
@@ -49,7 +54,7 @@ public static class SaveToHtmlHandler
             doc.Save(filename: filePath);
         }
 
-        private static void AppendSnippetReferences(SnippetDocumentControl snippet, HtmlAgilityPack.HtmlDocument doc, HtmlNode head)
+        private static void AppendSnippetReferences(SnippetDocument snippet, HtmlAgilityPack.HtmlDocument doc, HtmlNode head)
         {
             // take care of javascript references
             foreach (var reference in snippet.References)

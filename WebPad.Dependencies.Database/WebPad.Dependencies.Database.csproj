@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <!-- NOTE: WPF-free on purpose. Recent-file/snippet persistence and its view models must be
+         usable from any UI (current WPF shell and future Avalonia app). -->
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="nac.Database.SQLite" Version="1.1.0" />
+    <PackageReference Include="nac.ViewModelBase" Version="1.0.1" />
+  </ItemGroup>
+
+</Project>

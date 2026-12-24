@@ -1,13 +1,18 @@
-using WebPad.UserControls;
+using WebPad.Core;
+using WebPad.Rendering;
+
 namespace WebPad.Persistence
 {
+    /// <summary>
+    /// The XML-serializable representation of a WebPad snippet file (.web).
+    /// </summary>
     public class Snippet
     {
         public Snippet()
         {
         }
         
-        public Snippet(string css, string html, string javascript, Rendering.References references)
+        public Snippet(string css, string html, string javascript, References references)
         {
             CSS = css;
             Html = html;
@@ -15,29 +20,29 @@ namespace WebPad.Persistence
             References = references;
         }
 
-        public Snippet(SnippetDocumentControl snippetControl)
+        public Snippet(SnippetDocument snippetDocument)
         {
-            this.CSS = snippetControl.CSS;
+            this.CSS = snippetDocument.Css;
 
-            if(string.IsNullOrWhiteSpace(snippetControl.ExternalHtmlPath))
+            if(string.IsNullOrWhiteSpace(snippetDocument.ExternalHtmlPath))
             {
-                this.Html = snippetControl.Html;
+                this.Html = snippetDocument.Html;
             }else
             {
                 this.Html = ""; // clear it out if it somehow had something
-                this.externalHtmlFile = snippetControl.ExternalHtmlPath;
+                this.externalHtmlFile = snippetDocument.ExternalHtmlPath;
             }
             
-            this.Javascript = snippetControl.Javascript;
-            this.References = snippetControl.References;
+            this.Javascript = snippetDocument.Javascript;
+            this.References = snippetDocument.References;
 
-            this.baseHref = snippetControl.BaseHref;
+            this.baseHref = snippetDocument.BaseHref;
         }
 
         public string Html { get; set; }
         public string Javascript { get; set; }
         public string CSS { get; set; }
-        public Rendering.References References { get; set; }
+        public References References { get; set; }
 
 
         public string externalHtmlFile { get; set; } // this is to be able to edit angularjs component templates that are just html fragments

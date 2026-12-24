@@ -2,7 +2,7 @@ using WebPad.Utilities;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 // ReSharper disable InconsistentNaming
-namespace WebPad.Tests.Utilities
+namespace WebPad.Dependencies.General.Tests.Utilities
 {
     [TestClass]
     public class StringExtensionsTests

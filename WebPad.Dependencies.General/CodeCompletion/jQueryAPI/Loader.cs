@@ -11,7 +11,7 @@ namespace WebPad.CodeCompletion.jQueryAPI
     {
         public JQueryDocs LoadFromResource()
         {
-            using (var manifestResourceStream = Assembly.GetExecutingAssembly().GetManifestResourceStream("WebPad.Resources.jQuery1.6.4_api.xml"))
+            using (var manifestResourceStream = Assembly.GetExecutingAssembly().GetManifestResourceStream("WebPad.Dependencies.General.Resources.jQuery1.6.4_api.xml"))
             {
                 return Load(manifestResourceStream);
             }

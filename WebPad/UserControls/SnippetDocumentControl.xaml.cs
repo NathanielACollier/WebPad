@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Windows.Controls;
 using ICSharpCode.AvalonEdit.Highlighting;
 using WebPad.CodeCompletion;
+using WebPad.Core;
 using WebPad.Rendering;
 using System.Threading.Tasks;
 using System.Threading;
@@ -218,6 +219,34 @@ namespace WebPad.UserControls
         }
 
         /// <summary>
+        /// Captures the current editor contents and document state into a UI-agnostic
+        /// <see cref="SnippetDocument"/> snapshot. Must be called on the UI thread.
+        /// </summary>
+        public SnippetDocument CaptureDocument()
+        {
+            return new SnippetDocument
+            {
+                Html = txtHtml.Text,
+                Javascript = txtJavascript.Text,
+                Css = txtCSS.Text,
+                References = References,
+                SaveFilePath = SaveFilePath,
+                ExternalHtmlPath = ExternalHtmlPath,
+                BaseHref = BaseHref,
+                IsModified = IsModified
+            };
+        }
+
+        /// <summary>
+        /// Document provider for the internal web server. The server pulls documents
+        /// from request threads, so marshal to the UI thread to read editor state.
+        /// </summary>
+        private SnippetDocument CaptureDocumentForServer()
+        {
+            return Dispatcher.Invoke(new Func<SnippetDocument>(CaptureDocument));
+        }
+
+        /// <summary>
         /// Returns back url of server, and makes sure it is running
         /// </summary>
         /// <returns></returns>
@@ -226,7 +255,7 @@ namespace WebPad.UserControls
             if (this._internalServer == null)
             {
                 log.Info("Creating new Web Server");
-                this._internalServer = new WebServer.WebPadServerManager(this);
+                this._internalServer = new WebServer.WebPadServerManager(CaptureDocumentForServer);
             }
 
             if(!this._internalServer.IsRunning)

@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net6.0-windows</TargetFramework>
+    <Nullable>disable</Nullable>
+    <!-- NOTE: This project intentionally does NOT set UseWPF. It must stay free of WPF/WinForms
+         types so a future Avalonia UI can reference it. It targets net6.0-windows (not net6.0)
+         only because it references WebPad.Dependencies.General, which is currently WPF-enabled. -->
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\WebPad.Dependencies.General\WebPad.Dependencies.General.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="HtmlAgilityPack" Version="1.11.46" />
+    <PackageReference Include="nac.Logging" Version="1.0.6" />
+    <PackageReference Include="nac.WebServer" Version="1.0.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Resources\startupCode.js" />
+    <EmbeddedResource Include="Resources\Templates\ResultsPage.html" />
+  </ItemGroup>
+
+</Project>

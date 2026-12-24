@@ -9,10 +9,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="Resources\jQuery1.4.3_api.xml" />
-    <EmbeddedResource Include="Resources\startupCode.js" />
-  </ItemGroup>
-  <ItemGroup>
     <Resource Include="Resources\Images\Intellisense\VSObject_Event.bmp" />
     <Resource Include="Resources\Images\Intellisense\VSObject_Method.bmp" />
     <Resource Include="Resources\Images\Intellisense\VSObject_Properties.bmp" />
@@ -23,13 +19,12 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="Properties\app.manifest" />
-    <EmbeddedResource Include="Resources\jQuery1.5.1_api.xml" />
-    <EmbeddedResource Include="Resources\jQuery1.6.4_api.xml" />
     <Resource Include="Resources\Images\globe.ico" />
-    <EmbeddedResource Include="Resources\Templates\ResultsPage.html" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\WebPad.Dependencies.General\WebPad.Dependencies.General.csproj" />
+    <ProjectReference Include="..\WebPad.Core\WebPad.Core.csproj" />
+    <ProjectReference Include="..\WebPad.Dependencies.Database\WebPad.Dependencies.Database.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Resource Include="globe.ico" />
@@ -38,10 +33,7 @@
   
   <ItemGroup>
     <PackageReference Include="AvalonEdit" Version="6.3.0.90" />
-    <PackageReference Include="HtmlAgilityPack" Version="1.11.46" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.1774.30" />
-    <PackageReference Include="nac.Database.SQLite" Version="1.1.0" />
-    <PackageReference Include="nac.WebServer" Version="1.0.4" />
     <PackageReference Include="nac.wpf.forms" Version="2.1.1" />
   </ItemGroup>
   

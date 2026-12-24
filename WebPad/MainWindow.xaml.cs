@@ -132,13 +132,19 @@ namespace WebPad
 
         private static nac.Logging.Logger log = new();
 
+        /// <summary>
+        /// The application-wide database manager, created with the settings-provided
+        /// database path and shared with child windows.
+        /// </summary>
+        private readonly Utilities.DBManager _dbManager;
+
         public MainWindow()
         {
             InitializeComponent();
 
-            // The DB layer is UI-agnostic now; inject the settings-provided database path
-            // before anything touches recent files.
-            Utilities.DBManager.DatabaseFilePath = Settings.Default.DatabaseFilePath;
+            // The DB layer is UI-agnostic now; construct it with the settings-provided
+            // database path before anything touches recent files.
+            _dbManager = new Utilities.DBManager(Settings.Default.DatabaseFilePath);
 
             this.Model = new MainWindowModel();
 
@@ -184,7 +190,7 @@ namespace WebPad
 
             var t = new Thread(() =>
             {
-                var files = Utilities.DBManager.GetAllRecentFiles();
+                var files = _dbManager.GetAllRecentFiles();
 
                 p.SetResult(files.ToList());
             });
@@ -242,7 +248,7 @@ namespace WebPad
 
             if( !string.Equals(form.Model["FileName"] as string, file.FileName))
             {
-                Utilities.DBManager.RenameRecentFile(file, form.Model["FileName"] as string);
+                _dbManager.RenameRecentFile(file, form.Model["FileName"] as string);
                 file.FileName = form.Model["FileName"] as string;
             }
 
@@ -251,14 +257,14 @@ namespace WebPad
 
         public void RemoveFromRecentFiles(Models.RecentFileModel file)
         {
-            Utilities.DBManager.RemoveRecentFile(file);
+            _dbManager.RemoveRecentFile(file);
             this.Model.RecentFiles.Remove(file);
         }
 
 
         public void ClearAllRecentFiles()
         {
-            Utilities.DBManager.ClearAllRecentFiles();
+            _dbManager.ClearAllRecentFiles();
             this.Model.RecentFiles.Clear();
         }
         
@@ -281,7 +287,7 @@ namespace WebPad
             var t = new Thread(() =>
             {
 
-                if(Utilities.DBManager.AddRecentFileIfNotDuplicate(file))
+                if(_dbManager.AddRecentFileIfNotDuplicate(file))
                 {
                     p.SetResult(1);
                 }else
@@ -469,7 +475,7 @@ namespace WebPad
                 return;
             }
 
-            var dialog = new ChildWindows.EditSnippetOptionsWindow(currentDoc);
+            var dialog = new ChildWindows.EditSnippetOptionsWindow(currentDoc, _dbManager);
             dialog.ShowDialog();
 
         }
@@ -883,7 +889,7 @@ namespace WebPad
 
         private void RecentFileClearAllItemsMenuItem_Click(object sender, RoutedEventArgs e)
         {
-            Utilities.DBManager.ClearAllRecentFiles();
+            _dbManager.ClearAllRecentFiles();
             this.Model.RecentFiles.Clear();
         }
 

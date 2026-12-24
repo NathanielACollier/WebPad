@@ -7,21 +7,33 @@ namespace WebPad.Utilities
     /// <summary>
     /// SQLite-backed persistence for recent files and recent html snippets.
     ///
-    /// This class is UI-agnostic. It used to read the database file path from
-    /// WPF user settings; the UI layer (e.g. the WPF shell at startup) must now
-    /// inject it via <see cref="DatabaseFilePath"/> before any data access.
+    /// This class is UI-agnostic and instance-based. The database file path is
+    /// supplied through the constructor by the composition root (e.g. the WPF
+    /// shell at startup); it used to be read from WPF user settings.
     /// </summary>
-    public static class DBManager
+    public class DBManager
     {
+        private readonly string _databaseFilePath;
+
+        private nac.Database.SQLite.Database __internalDatabaseRef;
+
         /// <summary>
-        /// The SQLite database file path. Must be set by the UI layer (composition root)
-        /// before the first data access; it used to come from WPF user settings.
+        /// Creates a DBManager for the SQLite database at
+        /// <paramref name="databaseFilePath"/>. The database (and its tables) is
+        /// created lazily on first use.
         /// </summary>
-        public static string DatabaseFilePath { get; set; }
+        /// <param name="databaseFilePath">Absolute path to the SQLite database file.</param>
+        public DBManager(string databaseFilePath)
+        {
+            if (string.IsNullOrWhiteSpace(databaseFilePath))
+            {
+                throw new ArgumentException("Database file path must be supplied", nameof(databaseFilePath));
+            }
 
-        private static nac.Database.SQLite.Database __internalDatabaseRef;
+            _databaseFilePath = databaseFilePath;
+        }
 
-        public static nac.Database.SQLite.Database db
+        public nac.Database.SQLite.Database db
         {
             get
             {
@@ -34,9 +46,9 @@ namespace WebPad.Utilities
             }
         }
 
-        private static void setupDatabase()
+        private void setupDatabase()
         {
-            __internalDatabaseRef = new nac.Database.SQLite.Database(DatabaseFilePath);
+            __internalDatabaseRef = new nac.Database.SQLite.Database(_databaseFilePath);
 
             __internalDatabaseRef.Command(@"
                 create table if not exists RecentFiles(
@@ -56,7 +68,7 @@ namespace WebPad.Utilities
 
 
 
-        public static IEnumerable<Models.RecentFileModel> GetAllRecentFiles()
+        public IEnumerable<Models.RecentFileModel> GetAllRecentFiles()
         {
             var recentEntries = db.Query(@"
                     select *
@@ -73,7 +85,7 @@ namespace WebPad.Utilities
         }
 
 
-        public static IEnumerable<Models.RecentHtmlSnippet> GetAllRecentHtmlSnippets()
+        public IEnumerable<Models.RecentHtmlSnippet> GetAllRecentHtmlSnippets()
         {
             var entries = db.Query(@"
                     select *
@@ -94,7 +106,7 @@ namespace WebPad.Utilities
         }
 
 
-        public static IEnumerable<Models.RecentHtmlSnippet> GetAllRecentHTMLSnippetsForBasePath(string basePath)
+        public IEnumerable<Models.RecentHtmlSnippet> GetAllRecentHTMLSnippetsForBasePath(string basePath)
         {
             var entries = db.Query(@"
                     select *
@@ -109,7 +121,7 @@ namespace WebPad.Utilities
         }
 
 
-        public static void RenameRecentFile(Models.RecentFileModel file, string newName)
+        public void RenameRecentFile(Models.RecentFileModel file, string newName)
         {
             db.Command(@"
                     update RecentFiles
@@ -124,7 +136,7 @@ namespace WebPad.Utilities
 
 
 
-        public static bool AddRecentFileIfNotDuplicate(Models.RecentFileModel file)
+        public bool AddRecentFileIfNotDuplicate(Models.RecentFileModel file)
         {
             bool didAdd = false;
 
@@ -156,7 +168,7 @@ namespace WebPad.Utilities
 
 
 
-        public static bool AddRecentHtmlSnippetIfNotDuplicate(Models.RecentHtmlSnippet snippet)
+        public bool AddRecentHtmlSnippetIfNotDuplicate(Models.RecentHtmlSnippet snippet)
         {
             bool didAdd = false;
 
@@ -190,7 +202,7 @@ namespace WebPad.Utilities
 
 
 
-        public static void RemoveRecentFile(Models.RecentFileModel file)
+        public void RemoveRecentFile(Models.RecentFileModel file)
         {
             db.Command(@"
                 delete from RecentFiles
@@ -201,7 +213,7 @@ namespace WebPad.Utilities
             });
         }
 
-        public static void ClearAllRecentFiles()
+        public void ClearAllRecentFiles()
         {
             // delete all the recent files
             db.Command(@"

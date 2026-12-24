@@ -23,10 +23,16 @@ namespace WebPad.ChildWindows
     {
         private static nac.Logging.Logger log = new();
 
-        public EditSnippetOptionsWindow(WebPad.UserControls.SnippetDocumentControl _docControl)
+        /// <summary>
+        /// The application-wide database manager injected by <see cref="MainWindow"/>.
+        /// </summary>
+        private readonly Utilities.DBManager _dbManager;
+
+        public EditSnippetOptionsWindow(WebPad.UserControls.SnippetDocumentControl _docControl, Utilities.DBManager dbManager)
         {
             InitializeComponent();
             this.DocumentControl = _docControl; // keep a reference to this
+            this._dbManager = dbManager;
             var context = this.DataContext as EditSnippetOptionsWindowModel;
             setExternalHtmlPathFromRelativePath(_docControl.ExternalHtmlPath);
             context.BaseHref = _docControl.BaseHref;
@@ -99,12 +105,12 @@ namespace WebPad.ChildWindows
             {
                 if(string.IsNullOrWhiteSpace(basePath))
                 {
-                    var snippets = Utilities.DBManager.GetAllRecentHtmlSnippets();
+                    var snippets = _dbManager.GetAllRecentHtmlSnippets();
 
                     p.SetResult(snippets.ToList());
                 }else
                 {
-                    var snippets = Utilities.DBManager.GetAllRecentHTMLSnippetsForBasePath(basePath);
+                    var snippets = _dbManager.GetAllRecentHTMLSnippetsForBasePath(basePath);
                     p.SetResult(snippets.ToList());
                 }
 
@@ -180,7 +186,7 @@ namespace WebPad.ChildWindows
 
             var t = new Thread(() =>
             {
-                if(Utilities.DBManager.AddRecentHtmlSnippetIfNotDuplicate(s))
+                if(_dbManager.AddRecentHtmlSnippetIfNotDuplicate(s))
                 {
                     p.SetResult(1);
                 }else

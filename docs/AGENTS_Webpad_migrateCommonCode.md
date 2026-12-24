@@ -275,8 +275,9 @@ WebPad (WPF shell: windows, user controls, AvalonEdit completion, WebView2 previ
 ### Phase 4 — Move persistence to `WebPad.Dependencies.Database` (or Core)
 
 - [x] `Utilities/DBManager.cs` → new project; inject the database file path instead of reading `Properties.Settings`.
-      **Note:** `DBManager.DatabaseFilePath` is now a static settable property; `MainWindow`'s constructor
-      sets it from `Settings.Default.DatabaseFilePath` before anything touches the DB.
+      **Note:** `DBManager` is an instance class — the database file path is passed into its constructor
+      (`new DBManager(Settings.Default.DatabaseFilePath)` in `MainWindow`'s ctor); the single instance is
+      held by `MainWindow` and injected into `EditSnippetOptionsWindow`.
 - [x] `Models/RecentFileModel.cs` / `Models/RecentHtmlSnippet.cs`: decide split (POCO in persistence project vs.
       WPF model with `RelayCommand`s in shell). Simplest: keep WPF-flavored models in the shell initially,
       move raw DB access only.
@@ -331,7 +332,7 @@ Remaining in `WebPad` should be **only**:
 | `Utilities/XmlExtensions.cs` | WebPad.Dependencies.General |
 | `Utilities/XmlSerialization.cs` | WebPad.Dependencies.General |
 | `Utilities/BitmapUtilities.cs` | **stays** (WPF) |
-| `Utilities/DBManager.cs` | WebPad.Dependencies.Database (Settings coupling broken via `DBManager.DatabaseFilePath`) |
+| `Utilities/DBManager.cs` | WebPad.Dependencies.Database (instance class; db path passed via constructor) |
 | `Models/HtmlTagInjectedAttributes.cs` | WebPad.Core *(plan said General; moved to Core — not general-purpose)* |
 | `Models/RecentFileModel.cs`, `Models/RecentHtmlSnippet.cs` | WebPad.Dependencies.Database *(whole, with WPF-free `RelayCommand`)* |
 | `Persistence/Snippet.cs` | WebPad.Core |
@@ -392,8 +393,8 @@ Remaining in `WebPad` should be **only**:
     `Resources/startupCode.js` (logical names now `WebPad.Core.Resources.*`).
 - **New project `WebPad.Dependencies.Database`** (plain `net6.0`, WPF-free; references
   `nac.Database.SQLite`, `nac.ViewModelBase`):
-  - `Utilities/DBManager.cs` — `DatabaseFilePath` is now injected (static settable property)
-    instead of read from WPF `Settings`.
+  - `Utilities/DBManager.cs` — instance class; the database file path is passed into its
+    constructor (injected by `MainWindow`) instead of read from WPF `Settings`.
   - `Models/RecentFileModel.cs`, `Models/RecentHtmlSnippet.cs` — moved whole; use the new
     WPF-free `Models/RelayCommand.cs`.
 - **`WebPad.Dependencies.General`** gained: the 8 pure utility classes, `jQueryAPI/Entry.cs` +
@@ -432,5 +433,5 @@ Remaining in `WebPad` should be **only**:
   control marshals through its `Dispatcher` (equivalent to the old `Dispatcher.InvokeAsync(...).Wait()`).
 - `SnippetDocumentControl.CaptureDocument()` snapshots editor text + document state; save/open/clone
   flows go through it.
-- `DBManager.DatabaseFilePath` must be set by the UI before first use — `MainWindow`'s constructor
-  does this from `Settings.Default.DatabaseFilePath`.
+- `DBManager` is constructed by `MainWindow` with `Settings.Default.DatabaseFilePath` and injected
+  into `EditSnippetOptionsWindow`; the SQLite database/tables are still created lazily on first use.

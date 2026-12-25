@@ -18,6 +18,7 @@ using WebPad.Rendering;
 using WebPad.SnippetFile;
 using WebPad.Utilities;
 using WebPadAvalonia.FolderBrowser;
+using WebPadAvalonia.Models;
 
 namespace WebPadAvalonia
 {
@@ -26,11 +27,13 @@ namespace WebPadAvalonia
     /// browser expander), results preview tab and status bar -- the Avalonia
     /// counterpart of the WPF <c>WebPad.MainWindow</c>.
     ///
-    /// The shell is a nac.Forms <see cref="nac.Forms.Form"/>; rows are added through
-    /// <c>_Extend_AddRowToHost</c>.  Controls nac.Forms has no primitive for (the
-    /// dynamic snippet <see cref="TabControl"/>, the menu with its dynamic Recent
-    /// submenu, key gestures and the status bar) are raw Avalonia controls placed
-    /// into the same host grid, matching the WPF layout row for row:
+    /// The shell is a nac.Forms <see cref="nac.Forms.Form"/> whose DataContext is a real
+    /// <c>nac.ViewModelBase.ViewModelBase</c> (<see cref="MainWindowModel"/>); rows are
+    /// added through nac.Forms primitives (<c>Tabs</c>/<c>TextFor</c>) and
+    /// <c>_Extend_AddRowToHost</c>.  Controls nac.Forms has no primitive for (the dynamic
+    /// snippet <see cref="TabControl"/>, the menu with its dynamic Recent submenu and
+    /// key gestures) are raw Avalonia controls placed into the same host grid, matching
+    /// the WPF layout row for row:
     ///   0 menu (22) / 1 editors (star) / 2 splitter (5) / 3 results (star) / 4 status (22)
     /// </summary>
     public class MainWindowUI
@@ -42,6 +45,13 @@ namespace WebPadAvalonia
         private readonly AppSettings _settings;
 
         /// <summary>
+        /// The main window's view model (a real <c>nac.ViewModelBase</c>), set as the
+        /// nac.Forms <c>Form</c>'s DataContext so nac.Forms primitives bind against its
+        /// properties instead of a BindableDynamicDictionary.
+        /// </summary>
+        private readonly MainWindowModel _model;
+
+        /// <summary>
         /// The application-wide database manager, created with the settings-provided
         /// database path and shared with child dialogs (same as the WPF window).
         /// </summary>
@@ -50,12 +60,13 @@ namespace WebPadAvalonia
         private readonly PreviewPane _resultsRenderer;
         private readonly FolderBrowserPane _folderBrowser;
 
-        // raw Avalonia controls nac.Forms has no dynamic API for
+        // raw Avalonia controls nac.Forms has no dynamic API for (the dynamic snippet
+        // TabControl -- tabs are inserted/removed at runtime -- and the menu, whose
+        // model.MenuItem has no InputGesture/ContextMenu support)
         private readonly TabControl _documentTab;
         private readonly MenuItem _menuRecent;
         private readonly MenuItem _menuHideEditorPane;
         private readonly MenuItem _menuHideResultsPane;
-        private readonly TextBlock _statusMessage;
 
         // host-grid row definitions for the editors/splitter/results rows; the pane
         // hide/show commands toggle their heights (WPF: EditorsDefinition /
@@ -66,8 +77,6 @@ namespace WebPadAvalonia
 
         private int _newQueryCount = 0;
 
-        private readonly ObservableCollection<RecentFileModel> _recentFiles = new();
-
         // keeps the window-icon stream alive for the lifetime of the window
         private MemoryStream _iconStream;
 
@@ -76,6 +85,11 @@ namespace WebPadAvalonia
             _form = form;
             _settings = settings;
             _win = NativeWindowHelper.GetWindow(form);
+
+            // a real view model as the form's DataContext: nac.Forms primitives
+            // (TextFor/List/...) created during Build() bind against this model
+            _model = new MainWindowModel();
+            _form.DataContext = _model;
 
             _dbManager = new DBManager(settings.DatabaseFilePath);
 
@@ -90,8 +104,6 @@ namespace WebPadAvalonia
             _menuRecent = new MenuItem { Header = "Recent" };
             _menuHideEditorPane = new MenuItem { Header = "Hide E_ditor Pane", InputGesture = new KeyGesture(Key.E, KeyModifiers.Control) };
             _menuHideResultsPane = new MenuItem { Header = "H_ide Results Pane", InputGesture = new KeyGesture(Key.R, KeyModifiers.Control) };
-
-            _statusMessage = new TextBlock();
         }
 
         /// <summary>
@@ -426,26 +438,26 @@ namespace WebPadAvalonia
 
         private void BuildResultsRow()
         {
-            var resultsTab = new TabControl();
-
-            var resultTab = new TabItem
+            // nac.Forms Tabs: a single static "Result" tab.  The preview WebView is a
+            // raw Avalonia control (Avalonia.Controls.WebView) that nac.Forms has no
+            // primitive for, so it is dropped into the tab's host grid.
+            _form.Tabs(new nac.Forms.model.TabCreationInfo
             {
                 Header = "Result",
-                Content = _resultsRenderer.WebView
-            };
-            resultsTab.Items.Add(resultTab);
-
-            _form._Extend_AddRowToHost(resultsTab, rowAutoHeight: false);
+                Populate = tabForm =>
+                {
+                    tabForm._Extend_AccessHost(host => host.Children.Add(_resultsRenderer.WebView));
+                }
+            });
         }
 
         private void BuildStatusBarRow()
         {
-            // Avalonia has no StatusBar control; the WPF status bar was a 22px
-            // row holding a single TextBlock
-            var statusBar = new DockPanel { Height = 22 };
-            statusBar.Children.Add(_statusMessage);
-
-            _form._Extend_AddRowToHost(statusBar, rowAutoHeight: false);
+            // nac.Forms TextFor bound to the view model's StatusMessage.  The WPF status
+            // bar was a 22px row holding a single TextBlock; the height style reproduces
+            // that fixed row.
+            _form.TextFor("StatusMessage",
+                style: new nac.Forms.model.Style { height = 22 });
         }
 
         private void CaptureRowDefinitions()
@@ -501,7 +513,7 @@ namespace WebPadAvalonia
                 ClearAllRecentFiles();
             };
 
-            _recentFiles.Add(file);
+            _model.RecentFiles.Add(file);
 
             // WPF's binding refreshed the Recent submenu automatically; rebuild it here
             RebuildRecentFilesMenu();
@@ -511,7 +523,7 @@ namespace WebPadAvalonia
         {
             _menuRecent.Items.Clear();
 
-            foreach (var file in _recentFiles)
+            foreach (var file in _model.RecentFiles)
             {
                 var item = new MenuItem { Header = file.FileName };
                 var captured = file;
@@ -562,14 +574,14 @@ namespace WebPadAvalonia
         private void RemoveFromRecentFiles(RecentFileModel file)
         {
             _dbManager.RemoveRecentFile(file);
-            _recentFiles.Remove(file);
+            _model.RecentFiles.Remove(file);
             RebuildRecentFilesMenu();
         }
 
         private void ClearAllRecentFiles()
         {
             _dbManager.ClearAllRecentFiles();
-            _recentFiles.Clear();
+            _model.RecentFiles.Clear();
             RebuildRecentFilesMenu();
         }
 
@@ -607,7 +619,7 @@ namespace WebPadAvalonia
             _documentTab.Items.Insert(0, tabItem);
 
             tabItem.Header = "Log";
-            tabItem.Content = new LogPane(_win).Root;
+            tabItem.Content = new LogPane(_form, _model).Root;
         }
 
         private SnippetEditorPane CreateNewDocument(SnippetEditorPane bodyCtrl = null)

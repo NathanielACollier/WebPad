@@ -1,15 +1,14 @@
 using System;
-using System.Collections.ObjectModel;
 using System.Data;
 using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Avalonia.Controls;
-using Avalonia.Controls.Templates;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
+using WebPadAvalonia.Models;
 
 namespace WebPadAvalonia
 {
@@ -35,57 +34,75 @@ namespace WebPadAvalonia
     /// colour-codes the level, and supports export-to-CSV and clear.  Avalonia
     /// counterpart of the WPF
     /// <c>WebPad.Dependencies.General.WPFUserControls.LogViewer.LogViewerControl</c>.
+    ///
+    /// The pane is itself a nac.Forms <c>Form</c> (its host grid is the tab content): the
+    /// toolbar buttons, the item-count text and the entries list are all nac.Forms
+    /// primitives bound against the <see cref="MainWindowModel"/> DataContext -- no
+    /// BindableDynamicDictionary is involved.
     /// </summary>
     public class LogPane
     {
         private static nac.Logging.Logger log = new();
 
-        private readonly ObservableCollection<LogEntry> _logEntries = new();
+        private readonly MainWindowModel _model;
         private readonly Window _win;
-        private readonly TextBlock _countText;
 
         /// <summary>The root control of this pane.</summary>
-        public Control Root { get; }
+        public Control Root { get; private set; }
 
-        public LogPane(Window win)
+        public LogPane(nac.Forms.Form mainForm, MainWindowModel model)
         {
-            _win = win;
+            _model = model;
+            _win = NativeWindowHelper.GetWindow(mainForm);
 
-            _countText = new TextBlock();
-            UpdateCount();
-
-            var root = new DockPanel();
+            // the log pane shares the main form's app + model, whose DataContext is the
+            // MainWindowModel view model, so every primitive below binds against it
+            var form = new nac.Forms.Form(mainForm);
 
             // top: Export / Clear buttons
-            var buttons = new StackPanel { Orientation = Orientation.Horizontal };
+            form.HorizontalStack(hori =>
+            {
+                hori.Button("Export", onClick: async () => await ExportLogButton_Click());
+                hori.Button("Clear", onClick: () =>
+                {
+                    ClearLogButton_Click();
+                    return Task.CompletedTask;
+                });
+            });
 
-            var exportButton = new Button { Content = "Export", Margin = new Avalonia.Thickness(5, 0, 5, 0) };
-            exportButton.Click += async (_s, _args) => await ExportLogButton_Click();
-            buttons.Children.Add(exportButton);
+            // the item count
+            form.TextFor("LogCount");
 
-            var clearButton = new Button { Content = "Clear", Margin = new Avalonia.Thickness(5, 0, 5, 0) };
-            clearButton.Click += (_s, _args) => ClearLogButton_Click();
-            buttons.Children.Add(clearButton);
+            // the entries list (newest first)
+            form.List<LogEntry>("LogEntries", populateItemRow: BuildEntryRow);
 
-            DockPanel.SetDock(buttons, Dock.Top);
-            root.Children.Add(buttons);
+            form._Extend_AccessHost(host =>
+            {
+                Root = host;
 
-            // count
-            DockPanel.SetDock(_countText, Dock.Top);
-            root.Children.Add(_countText);
+                // buttons + count rows size to their content; the list fills the rest
+                host.RowDefinitions[0].Height = GridLength.Auto;
+                host.RowDefinitions[1].Height = GridLength.Auto;
+                host.RowDefinitions[2].Height = new GridLength(1, GridUnitType.Star);
+            });
 
-            // the entries list
-            var list = new ListBox { ItemsSource = _logEntries };
-            list.ItemTemplate = new FuncDataTemplate<LogEntry>((entry, nameScope) => BuildEntryRow(entry));
-            root.Children.Add(list); // last child fills the remaining space
-
-            Root = root;
-
-            _logEntries.CollectionChanged += (_s, _args) => UpdateCount();
+            _model.LogEntries.CollectionChanged += (_s, _args) => UpdateCount();
 
             // subscribe to the logging notification appender so we receive every log message
             nac.Logging.Appenders.Notification.Setup(onNewMessage: (args) =>
             {
+                /*
+                 nac.Forms logs on every binding update (log.Debug in ConvertFromModelToUI)
+                 and on every host-child add (log.Info in AddHostChild).  Inserting an
+                 entry for those would feed the pane into an infinite
+                 insert -> log -> insert loop -- exactly why nac.Forms' own UITesterApp
+                 skips nac.Forms-sourced messages here.  Do the same.
+                */
+                if (args.CallingClassType?.Assembly == typeof(nac.Forms.Form).Assembly)
+                {
+                    return;
+                }
+
                 Dispatcher.UIThread.Post(() =>
                 {
                     var newEntry = new LogEntry
@@ -96,54 +113,66 @@ namespace WebPadAvalonia
                         LoggerName = $"{args.CallingClassType.FullName}.{args.CallingMemberName}"
                     };
 
-                    _logEntries.Insert(0, newEntry); // insert at top so we don't have to do fancy scrolling
+                    _model.LogEntries.Insert(0, newEntry); // insert at top so we don't have to do fancy scrolling
                 });
             });
+
+            UpdateCount();
         }
 
-        private Control BuildEntryRow(LogEntry entry)
+        /// <summary>
+        /// Builds one log-entry row with nac.Forms primitives.  The row form's DataContext
+        /// is the <see cref="LogEntry"/> itself, so the columns are plain (immutable)
+        /// <c>Text</c> values; the level colour comes from a per-item <c>Style</c>.
+        /// </summary>
+        private void BuildEntryRow(nac.Forms.Form rowForm)
         {
-            var brush = entry.Level switch
+            var entry = rowForm.DataContext as LogEntry;
+
+            if (entry == null)
             {
-                "ERROR" => Brushes.Red,
-                "WARN" => Brushes.Orange,
-                "DEBUG" => Brushes.Blue,
-                _ => Brushes.Black
+                return;
+            }
+
+            var color = entry.Level switch
+            {
+                "ERROR" => Colors.Red,
+                "WARN" => Colors.Orange,
+                "DEBUG" => Colors.Blue,
+                _ => Colors.Black
             };
 
-            var grid = new Grid();
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-
-            var dateTime = new TextBlock
+            rowForm.HorizontalGroup(group =>
             {
-                Text = entry.DateTime.ToString(),
-                FontWeight = FontWeight.Bold,
-                Margin = new Avalonia.Thickness(5, 0, 5, 0)
-            };
-            Grid.SetColumn(dateTime, 0);
-            grid.Children.Add(dateTime);
+                group.Text(entry.DateTime.ToString(),
+                    style: new nac.Forms.model.Style { widthPercent = 25, fontWeight = FontWeight.Bold });
 
-            var level = new TextBlock { Text = entry.Level, FontWeight = FontWeight.Bold, Margin = new Avalonia.Thickness(0, 0, 5, 0), Foreground = brush };
-            Grid.SetColumn(level, 1);
-            grid.Children.Add(level);
+                group.Text(entry.Level,
+                    style: new nac.Forms.model.Style { widthPercent = 10, fontWeight = FontWeight.Bold, foregroundColor = color });
 
-            var loggerName = new TextBlock { Text = entry.LoggerName, FontWeight = FontWeight.Bold, Margin = new Avalonia.Thickness(0, 0, 5, 0) };
-            Grid.SetColumn(loggerName, 2);
-            grid.Children.Add(loggerName);
+                group.Text(entry.LoggerName,
+                    style: new nac.Forms.model.Style { widthPercent = 25, fontWeight = FontWeight.Bold });
 
-            var message = new TextBlock { Text = entry.Message, Foreground = brush, TextWrapping = TextWrapping.Wrap };
-            Grid.SetColumn(message, 3);
-            grid.Children.Add(message);
+                group.Text(entry.Message,
+                    style: new nac.Forms.model.Style { widthPercent = 40, foregroundColor = color });
+            });
 
-            return grid;
+            // nac.Forms Style has no text-wrapping support, so wrap the columns here to
+            // keep long log lines (exceptions) from being clipped
+            rowForm._Extend_AccessHost(host =>
+            {
+                var groupGrid = host.Children.OfType<Grid>().LastOrDefault();
+
+                foreach (var tb in groupGrid?.Children.OfType<TextBlock>() ?? Enumerable.Empty<TextBlock>())
+                {
+                    tb.TextWrapping = TextWrapping.Wrap;
+                }
+            });
         }
 
         private void UpdateCount()
         {
-            _countText.Text = $"{_logEntries.Count} Items";
+            _model.LogCount = $"{_model.LogEntries.Count} Items";
         }
 
         private async Task ExportLogButton_Click()
@@ -171,7 +200,7 @@ namespace WebPadAvalonia
                 logTable.Columns.Add(name);
             }
 
-            foreach (var entry in _logEntries)
+            foreach (var entry in _model.LogEntries)
             {
                 var row = logTable.NewRow();
                 row["Index"] = entry.Index;
@@ -231,7 +260,7 @@ namespace WebPadAvalonia
 
         private void ClearLog()
         {
-            _logEntries.Clear();
+            _model.LogEntries.Clear();
         }
 
         private void ClearLogButton_Click()

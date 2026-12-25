@@ -18,8 +18,10 @@ namespace WebPadAvalonia
     /// counterpart of the WPF <c>WebPad.UserControls.SnippetDocumentControl</c>, backed
     /// by AvaloniaEdit <see cref="TextEditor"/> controls instead of ICSharpCode.AvalonEdit.
     ///
-    /// The pane builds its root <see cref="Grid"/> (exposed via <see cref="Root"/>) which
-    /// the main window places inside a snippet tab.
+    /// The pane's layout is built with nac.Forms groups (a horizontal group holding
+    /// two vertical groups -- CSS over HTML on the left, JavaScript on the right);
+    /// its root <see cref="Grid"/> (exposed via <see cref="Root"/>) is placed inside
+    /// a snippet tab by the main window.
     /// </summary>
     public class SnippetEditorPane
     {
@@ -53,7 +55,7 @@ namespace WebPadAvalonia
         private readonly DispatcherTimer _htmlTextEditorCaretPositionChangeDelayTimer;
         private readonly DispatcherTimer _htmlTextEditorTextChangeDelayTimer;
 
-        public SnippetEditorPane()
+        public SnippetEditorPane(nac.Forms.Form mainForm)
         {
             try
             {
@@ -68,7 +70,7 @@ namespace WebPadAvalonia
                 _htmlCompletion = new HtmlCodeCompletion(txtHtml);
                 _javascriptCompletion = new JQueryCodeCompletion(txtJavascript);
 
-                _root = BuildLayout();
+                _root = BuildLayout(mainForm);
 
                 _htmlTextEditorCaretPositionChangeDelayTimer = new DispatcherTimer
                 {
@@ -104,53 +106,43 @@ namespace WebPadAvalonia
         }
 
         /// <summary>
-        /// Builds the CSS/HTML/JavaScript layout: CSS over HTML on the left (with a
-        /// horizontal splitter), JavaScript on the right (with a vertical splitter).
+        /// Builds the CSS/HTML/JavaScript layout with nac.Forms groups: a horizontal
+        /// group holding two vertical groups, each 50% of the width -- the first
+        /// stacks the CSS editor over the HTML editor (50% of the height each,
+        /// splitter between), the second holds the JavaScript editor.  Matches the
+        /// WPF SnippetDocumentControl grid (* | 5 | *) with (* | 5 | *) on the left.
         /// </summary>
-        private Grid BuildLayout()
+        private Grid BuildLayout(nac.Forms.Form mainForm)
         {
-            var root = new Grid();
-            root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(5) });
-            root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            // child form sharing the main form's app + model; its host grid is the
+            // pane root the main window places inside a snippet tab
+            var form = new nac.Forms.Form(mainForm);
 
-            // left column: CSS over HTML
-            var leftGrid = new Grid();
-            leftGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-            leftGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(5) });
-            leftGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-
-            var cssPane = MakeLabeledPane("CSS", txtCss);
-            Grid.SetRow(cssPane, 0);
-            leftGrid.Children.Add(cssPane);
-
-            var cssHtmlSplitter = new GridSplitter
+            form.HorizontalGroup(hori =>
             {
-                Height = 5,
-                HorizontalAlignment = HorizontalAlignment.Stretch
-            };
-            Grid.SetRow(cssHtmlSplitter, 1);
-            leftGrid.Children.Add(cssHtmlSplitter);
+                // first vertical group (50% width): CSS over HTML
+                hori.VerticalGroup(vert =>
+                {
+                    vert.HorizontalGroup(css =>
+                    {
+                        css._Extend_AddRowToHost(MakeLabeledPane("CSS", txtCss), rowAutoHeight: false);
+                    }, style: new nac.Forms.model.Style { heightPercent = 50 });
 
-            var htmlPane = MakeLabeledPane("HTML", txtHtml);
-            Grid.SetRow(htmlPane, 2);
-            leftGrid.Children.Add(htmlPane);
+                    vert.HorizontalGroup(html =>
+                    {
+                        html._Extend_AddRowToHost(MakeLabeledPane("HTML", txtHtml), rowAutoHeight: false);
+                    }, style: new nac.Forms.model.Style { heightPercent = 50 });
+                }, isSplit: true, style: new nac.Forms.model.Style { widthPercent = 50 });
 
-            Grid.SetColumn(leftGrid, 0);
-            root.Children.Add(leftGrid);
+                // second vertical group (50% width): JavaScript
+                hori.VerticalGroup(vert =>
+                {
+                    vert._Extend_AddRowToHost(MakeLabeledPane("JavaScript", txtJavascript), rowAutoHeight: false);
+                }, style: new nac.Forms.model.Style { widthPercent = 50 });
+            }, isSplit: true, style: new nac.Forms.model.Style { heightPercent = 100 });
 
-            var htmlJsSplitter = new GridSplitter
-            {
-                Width = 5,
-                VerticalAlignment = VerticalAlignment.Stretch
-            };
-            Grid.SetColumn(htmlJsSplitter, 1);
-            root.Children.Add(htmlJsSplitter);
-
-            var jsPane = MakeLabeledPane("JavaScript", txtJavascript);
-            Grid.SetColumn(jsPane, 2);
-            root.Children.Add(jsPane);
-
+            Grid root = null;
+            form._Extend_AccessHost(host => root = host);
             return root;
         }
 

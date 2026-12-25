@@ -641,7 +641,7 @@ namespace WebPadAvalonia
 
             if (bodyCtrl == null)
             {
-                bodyCtrl = new SnippetEditorPane();
+                bodyCtrl = new SnippetEditorPane(_form);
             }
 
             // the WPF tabs carried the SnippetDocumentControl as their Content; here
@@ -729,7 +729,7 @@ namespace WebPadAvalonia
                 return null;
             }
 
-            return new SnippetEditorPane
+            return new SnippetEditorPane(_form)
             {
                 CSS = document.Css,
                 Html = document.Html,

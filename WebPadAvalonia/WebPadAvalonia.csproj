@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <!-- Avalonia app: all UI is built on top of nac.Forms (Avalonia).  The neutral
+         (WPF-free) WebPad.Core / WebPad.Dependencies.General / Database projects are
+         referenced directly. -->
+    <AssemblyName>WebPadAvalonia</AssemblyName>
+    <RootNamespace>WebPadAvalonia</RootNamespace>
+    <!-- The native control host (WebView2 preview pane) requires an application
+         manifest with a supported-OS list; see app.manifest. -->
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\WebPad.Core\WebPad.Core.csproj" />
+    <ProjectReference Include="..\WebPad.Dependencies.General\WebPad.Dependencies.General.csproj" />
+    <ProjectReference Include="..\WebPad.Dependencies.Database\WebPad.Dependencies.Database.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="nac.Forms" Version="12.2.2.2" />
+    <PackageReference Include="Avalonia.Controls.WebView" Version="12.1.2" />
+    <PackageReference Include="Avalonia.AvaloniaEdit" Version="12.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Avalonia-embedded resources (window icon + intellisense completion icons),
+         loaded via avares:// URIs at runtime. -->
+    <AvaloniaResource Include="Resources\**" />
+  </ItemGroup>
+
+</Project>

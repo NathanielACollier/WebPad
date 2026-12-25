@@ -18,7 +18,7 @@ function codeToRunOnStartup() {
         let lineNumber = e.target.getAttribute('linenumber');
         let column = e.target.getAttribute('column');
 
-        window.chrome.webview.postMessage({
+        sendToHost({
             lineNumber: lineNumber,
             column: column,
             type: 'elementClick'
@@ -41,6 +41,26 @@ function codeToRunOnStartup() {
     });
     
 } // end of codeToRunOnStartup
+
+/*
+ * Sends a message payload to the hosting application.  Works with both hosts:
+ *   + WPF (WebView2):      window.chrome.webview.postMessage(payload)
+ *   + Avalonia (NativeWebView):  invokeCSharpAction(payload)
+ *       -> invokeCSharpAction is injected by the Avalonia NativeWebView control.
+ *          When handed an object it JSON.stringify's it and the result is
+ *          delivered to C# as the WebMessageReceived event's Body (string),
+ *          which deserializes to the same {type,lineNumber,column} shape the
+ *          WPF host receives via WebMessageAsJson.
+ * The Avalonia marker is checked first so a host that happens to expose
+ * window.chrome.webview never takes the wrong branch.
+ */
+function sendToHost(payload) {
+    if (typeof invokeCSharpAction === 'function') {
+        invokeCSharpAction(payload);
+    } else if (window.chrome && window.chrome.webview) {
+        window.chrome.webview.postMessage(payload);
+    }
+}
 
 let previouseTargetElement = null;
 

@@ -1,11 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net6.0-windows</TargetFramework>
+    <TargetFramework>net6.0</TargetFramework>
     <Nullable>disable</Nullable>
-    <!-- NOTE: This project intentionally does NOT set UseWPF. It must stay free of WPF/WinForms
-         types so a future Avalonia UI can reference it. It targets net6.0-windows (not net6.0)
-         only because it references WebPad.Dependencies.General, which is currently WPF-enabled. -->
+    <!-- NOTE: This project intentionally does NOT set UseWPF and stays platform-neutral
+         (net6.0) so any UI — the WPF shell or the Avalonia app — can reference it. -->
   </PropertyGroup>
 
   <ItemGroup>

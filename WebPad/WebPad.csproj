@@ -23,6 +23,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\WebPad.Dependencies.General\WebPad.Dependencies.General.csproj" />
+    <ProjectReference Include="..\WebPad.Dependencies.General.WPF\WebPad.Dependencies.General.WPF.csproj" />
     <ProjectReference Include="..\WebPad.Core\WebPad.Core.csproj" />
     <ProjectReference Include="..\WebPad.Dependencies.Database\WebPad.Dependencies.Database.csproj" />
   </ItemGroup>

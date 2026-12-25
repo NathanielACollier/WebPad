@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net6.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <!-- NOTE: WPF/WinForms-side half of what used to be WebPad.Dependencies.General.
+         Types kept their original namespaces (WebPad.Dependencies.General.*) so no
+         source changes were needed; only assembly references moved here. The WPF-free
+         utilities stayed in WebPad.Dependencies.General so non-WPF UIs (Avalonia) can
+         use them. -->
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="WPFUserControls\Resources\Images\folder.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="WPFUserControls\Resources\Images\file.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="nac.Logging" Version="1.0.6" />
+    <PackageReference Include="nac.ViewModelBase" Version="1.0.1" />
+    <PackageReference Include="nac.wpf.controls.BusyControl" Version="2.0.0" />
+    <PackageReference Include="nac.wpf.utilities" Version="2.0.4" />
+  </ItemGroup>
+
+</Project>

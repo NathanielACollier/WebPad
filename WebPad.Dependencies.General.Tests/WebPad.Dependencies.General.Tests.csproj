@@ -17,5 +17,6 @@
   
   <ItemGroup>
     <ProjectReference Include="..\WebPad.Dependencies.General\WebPad.Dependencies.General.csproj" />
+    <ProjectReference Include="..\WebPad.Dependencies.General.WPF\WebPad.Dependencies.General.WPF.csproj" />
   </ItemGroup>
 </Project>

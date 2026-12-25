@@ -1,27 +1,20 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net6.0-windows</TargetFramework>
+    <TargetFramework>net6.0</TargetFramework>
     <Nullable>enable</Nullable>
-    <UseWPF>true</UseWPF>
-    <UseWindowsForms>true</UseWindowsForms>
+    <!-- NOTE: WPF-free on purpose. The WPF/WinForms-side types (WPF user controls,
+         DependencyObjectExtensions, folder-shortcut and WinForms interop helpers) moved
+         to WebPad.Dependencies.General.WPF so non-WPF UIs (the Avalonia app) can
+         reference this project. Types kept their original namespaces. -->
   </PropertyGroup>
 
-
-  <ItemGroup>
-    <Resource Include="WPFUserControls\Resources\Images\folder.png" />
-  </ItemGroup>
-  <ItemGroup>
-    <Resource Include="WPFUserControls\Resources\Images\file.png" />
-  </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="Resources\jQuery1.6.4_api.xml" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="nac.Logging" Version="1.0.6" />
     <PackageReference Include="nac.ViewModelBase" Version="1.0.1" />
-    <PackageReference Include="nac.wpf.controls.BusyControl" Version="2.0.0" />
-    <PackageReference Include="nac.wpf.utilities" Version="2.0.4" />
   </ItemGroup>
   
 </Project>

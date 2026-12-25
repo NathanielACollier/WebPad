@@ -19,7 +19,33 @@ namespace WebPad.Rendering
         //  Will use whatever version the user has installed
         private readonly Microsoft.Web.WebView2.Wpf.WebView2 _myBrowser;
 
-        
+        private Microsoft.Web.WebView2.Core.CoreWebView2Environment _webview2Environment;
+
+        /// <summary>
+        /// The user data folder WebView2 should use, pinned to %LOCALAPPDATA%.
+        ///
+        /// Unless we pass one in, WebView2 derives the folder from the *process*
+        /// executable path: "&lt;exe&gt;.WebView2" next to it. When the app is hosted by
+        /// dotnet.exe (e.g. 'dotnet run'), that lands inside C:\Program Files where a
+        /// normal user process cannot write, and environment creation fails with
+        /// E_ACCESSDENIED (0x80070005). Pinning the folder makes the launch method
+        /// irrelevant.
+        /// </summary>
+        private static string WebView2UserDataFolder => Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "WebPad", "WebView2");
+
+        private async Task<Microsoft.Web.WebView2.Core.CoreWebView2Environment> GetWebView2EnvironmentAsync()
+        {
+            if (_webview2Environment == null)
+            {
+                _webview2Environment = await Microsoft.Web.WebView2.Core.CoreWebView2Environment.CreateAsync(
+                    browserExecutableFolder: null,
+                    userDataFolder: WebView2UserDataFolder);
+            }
+
+            return _webview2Environment;
+        }
 
         public HtmlRenderer(System.Windows.Controls.Panel controlPanel )
         {
@@ -140,13 +166,59 @@ namespace WebPad.Rendering
                 try
                 {
                     // see info on how to navigate here: https://stackoverflow.com/questions/63116740/why-my-corewebview2-which-is-object-of-webview2-is-null
-                    await _myBrowser.EnsureCoreWebView2Async();
+                    var environment = await GetWebView2EnvironmentAsync();
+                    await _myBrowser.EnsureCoreWebView2Async(environment);
                     await SetupDocumentInteraction();
                     string url = snippetDocControl.EnsureServer();
                     _myBrowser.CoreWebView2.Navigate(url);
                 }
                 catch (Exception ex)
                 {
+                    // DIAGNOSTIC: the MessageBox alone doesn't tell us why the WebView2
+                    // environment creation was denied, so record the full failure context
+                    // to webview2_error.log next to the exe for later analysis.
+                    try
+                    {
+                        var udf = Environment.ProcessPath + ".WebView2"; // WebView2's default user data folder
+
+                        var details = new StringBuilder();
+                        details.AppendLine($"Time: {DateTime.Now:O}");
+                        details.AppendLine($"User: {Environment.UserDomainName}\\{Environment.UserName}");
+                        details.AppendLine($"Process: {Environment.ProcessPath}");
+                        details.AppendLine($"Is64BitProcess: {Environment.Is64BitProcess}");
+                        details.AppendLine($"WebView2 SDK: {typeof(Microsoft.Web.WebView2.Wpf.WebView2).Assembly.GetName().Version}");
+                        try
+                        {
+                            details.AppendLine($"Installed runtime: {Microsoft.Web.WebView2.Core.CoreWebView2Environment.GetAvailableBrowserVersionString() ?? "(none)"}");
+                        }
+                        catch (Exception rtEx)
+                        {
+                            details.AppendLine($"Installed runtime: (lookup failed: {rtEx.Message})");
+                        }
+                        details.AppendLine($"Default UDF: {udf}");
+                        details.AppendLine($"Pinned UDF: {WebView2UserDataFolder} (exists: {System.IO.Directory.Exists(WebView2UserDataFolder)})");
+                        details.AppendLine($"UDF exists: {System.IO.Directory.Exists(udf)}");
+                        try
+                        {
+                            var probe = System.IO.Path.Combine(udf, $"__probe_{Guid.NewGuid():N}.txt");
+                            System.IO.File.WriteAllText(probe, "probe");
+                            System.IO.File.Delete(probe);
+                            details.AppendLine("UDF writable: yes");
+                        }
+                        catch (Exception probeEx)
+                        {
+                            details.AppendLine($"UDF writable: no ({probeEx.Message})");
+                        }
+                        details.AppendLine($"Exception: {ex}");
+                        details.AppendLine(new string('-', 70));
+
+                        System.IO.File.AppendAllText(System.IO.Path.Combine(AppContext.BaseDirectory, "webview2_error.log"), details.ToString());
+                    }
+                    catch
+                    {
+                        // diagnostics must never break the app itself
+                    }
+
                     System.Windows.MessageBox.Show(string.Format("Problem with IE browser loading html.  Exception: {0}", ex), "IE HTML Load Exception", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
                 }
             }

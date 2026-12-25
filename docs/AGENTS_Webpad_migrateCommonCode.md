@@ -260,9 +260,9 @@ WebPad (WPF shell: windows, user controls, AvalonEdit completion, WebView2 previ
 - [x] `Parsing/HTMLToSnippet.cs` → Core (parse into `SnippetDocument`).
 - [x] `File/SaveToHtmlHandler.cs` → Core (parameterize by `SnippetDocument`).
 - [x] `File/OpenHandler.cs` → split: parsing/open-by-path logic to Core (`SnippetFileOpener`);
-      `OpenFileDialog` + control creation stays in WPF shell (`WebPad.File.OpenHandler` kept its public API).
+      `OpenFileDialog` + control creation stays in WPF shell (`WebPad.SnippetFile.OpenHandler` kept its public API).
 - [x] `File/SaveHandler.cs` → split: serialize/save-by-path logic to Core (`SnippetFileSaver`);
-      `SaveFileDialog` stays in WPF shell (`WebPad.File.SaveHandler` kept its public API).
+      `SaveFileDialog` stays in WPF shell (`WebPad.SnippetFile.SaveHandler` kept its public API).
 - [x] `Rendering/HtmlTemplate.cs` + `Rendering/HtmlInjectLineNumberAnchors.cs` +
       embedded `Resources/Templates/ResultsPage.html`, `Resources/startupCode.js` → Core.
 - [x] `WebServer/WebPadServerManager.cs` → Core; take `SnippetDocument` (or a data provider) instead of the control;
@@ -337,9 +337,9 @@ Remaining in `WebPad` should be **only**:
 | `Models/RecentFileModel.cs`, `Models/RecentHtmlSnippet.cs` | WebPad.Dependencies.Database *(whole, with WPF-free `RelayCommand`)* |
 | `Persistence/Snippet.cs` | WebPad.Core |
 | `Parsing/HTMLToSnippet.cs` | WebPad.Core |
-| `File/OpenHandler.cs` | split — logic to `WebPad.Core.File.SnippetFileOpener`, dialogs stay in `WebPad.File.OpenHandler` |
-| `File/SaveHandler.cs` | split — logic to `WebPad.Core.File.SnippetFileSaver`, dialogs stay in `WebPad.File.SaveHandler` |
-| `File/SaveToHtmlHandler.cs` | WebPad.Core |
+| `File/OpenHandler.cs` | split — logic to `WebPad.SnippetFile.SnippetFileOpener` (Core), dialogs stay in `WebPad.SnippetFile.OpenHandler` (WPF) |
+| `File/SaveHandler.cs` | split — logic to `WebPad.SnippetFile.SnippetFileSaver` (Core), dialogs stay in `WebPad.SnippetFile.SaveHandler` (WPF) |
+| `File/SaveToHtmlHandler.cs` | WebPad.Core (`WebPad.SnippetFile.SaveToHtmlHandler`) |
 | `Rendering/Reference.cs`, `ReferenceTypes.cs`, `References.cs` | WebPad.Core |
 | `Rendering/HtmlTemplate.cs` | WebPad.Core |
 | `Rendering/HtmlInjectLineNumberAnchors.cs` | WebPad.Core |
@@ -424,8 +424,11 @@ Remaining in `WebPad` should be **only**:
    messaging contract, not general-purpose code).
 4. The recent-file/snippet models moved *whole* to the DB project with a WPF-free `RelayCommand`
    replacement, rather than being split between projects.
-5. Moved types kept their original namespaces (`WebPad.Rendering`, `WebPad.File`, …) to keep the
-   diff minimal and behavior-preserving.
+5. Moved types kept their original namespaces (`WebPad.Rendering`, …) to keep the diff minimal
+   and behavior-preserving. **Exception:** `WebPad.File` was renamed to `WebPad.SnippetFile`
+   (source folders renamed `File/` → `SnippetFile/` in both `WebPad.Core` and `WebPad`) because the
+   old name shadowed `System.IO.File` in any file with `using System.IO;`, breaking `File.Exists` /
+   `File.WriteAllText` resolution.
 
 ### Behavior notes reviewers should double-check in the smoke test
 

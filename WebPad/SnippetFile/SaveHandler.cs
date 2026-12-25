@@ -3,7 +3,7 @@ using WebPad.Core;
 using WebPad.UserControls;
 using System.Xml.Linq;
 
-namespace WebPad.File
+namespace WebPad.SnippetFile
 {
     /// <summary>
     /// WPF-side file save handler. Shows the save dialog and delegates all writing

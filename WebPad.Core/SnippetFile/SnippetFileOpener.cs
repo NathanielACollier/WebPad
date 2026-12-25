@@ -7,14 +7,14 @@ using WebPad.Parsing;
 using WebPad.Persistence;
 using WebPad.Utilities;
 
-namespace WebPad.File
+namespace WebPad.SnippetFile
 {
     /// <summary>
     /// Opens WebPad snippet files (plain .html/.htm or WebPad .web XML) into a
     /// UI-agnostic <see cref="SnippetDocument"/>.
     ///
     /// This class intentionally knows nothing about UI: showing file dialogs and
-    /// creating editor controls is the job of the UI layer (e.g. WebPad.File.OpenHandler
+    /// creating editor controls is the job of the UI layer (e.g. WebPad.SnippetFile.OpenHandler
     /// in the WPF shell).
     /// </summary>
     public static class SnippetFileOpener

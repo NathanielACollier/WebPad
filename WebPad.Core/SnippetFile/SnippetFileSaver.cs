@@ -6,14 +6,14 @@ using WebPad.Core;
 using WebPad.Persistence;
 using WebPad.Utilities;
 
-namespace WebPad.File
+namespace WebPad.SnippetFile
 {
     /// <summary>
     /// Saves a UI-agnostic <see cref="SnippetDocument"/> to disk as either a
     /// standalone .html/.htm file or a WebPad .web XML file.
     ///
     /// This class intentionally knows nothing about UI: showing save dialogs is
-    /// the job of the UI layer (e.g. WebPad.File.SaveHandler in the WPF shell).
+    /// the job of the UI layer (e.g. WebPad.SnippetFile.SaveHandler in the WPF shell).
     /// </summary>
     public static class SnippetFileSaver
     {

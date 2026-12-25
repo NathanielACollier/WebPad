@@ -231,7 +231,7 @@ namespace WebPad
 
         public void OpenRecentFile(Models.RecentFileModel file)
         {
-            SnippetDocumentControl snippet = File.OpenHandler.Open( file.Path);
+            SnippetDocumentControl snippet = SnippetFile.OpenHandler.Open( file.Path);
 
             if ( snippet != null)
             {
@@ -690,7 +690,7 @@ namespace WebPad
 
             try
             {
-                File.SaveHandler.Save(currentDoc, false);
+                SnippetFile.SaveHandler.Save(currentDoc, false);
                 UpdateHeaderOfSnippetDocumentControl(currentDoc);
 
 
@@ -714,7 +714,7 @@ namespace WebPad
 
             try
             {
-                File.SaveHandler.Save(currentDoc, true);
+                SnippetFile.SaveHandler.Save(currentDoc, true);
                 UpdateHeaderOfSnippetDocumentControl(currentDoc);
             }
             catch (Exception ex)
@@ -733,7 +733,7 @@ namespace WebPad
                 // determine if we have a file open already
                 var currentDoc = GetSelectedTabSnippetDocumentControl();
 
-                SnippetDocumentControl snippet = File.OpenHandler.Open(currentDoc);
+                SnippetDocumentControl snippet = SnippetFile.OpenHandler.Open(currentDoc);
                 if (snippet != null)
                 {
                     handleAddingRecentFile(new Models.RecentFileModel
@@ -860,9 +860,9 @@ namespace WebPad
                 try
                 {
                     // use serialization to clone the tab
-                    var xmlDoc = File.SaveHandler.SaveToXDocument(doc);
+                    var xmlDoc = SnippetFile.SaveHandler.SaveToXDocument(doc);
 
-                    var clone = File.OpenHandler.ParseSnippetFromWebPadXML(xmlDoc);
+                    var clone = SnippetFile.OpenHandler.ParseSnippetFromWebPadXML(xmlDoc);
 
                     CreateNewDocument(bodyCtrl: clone);
                 }
@@ -877,7 +877,7 @@ namespace WebPad
         {
             try
             {
-                var snippet = File.OpenHandler.Open(e.SelectedFile.Path);
+                var snippet = SnippetFile.OpenHandler.Open(e.SelectedFile.Path);
 
                 AddSnippetTab(snippet);
             }

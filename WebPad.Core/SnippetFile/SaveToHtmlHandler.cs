@@ -4,7 +4,7 @@ using HtmlAgilityPack;
 using WebPad.Core;
 using WebPad.Rendering;
 
-namespace WebPad.File;
+namespace WebPad.SnippetFile;
 
 /// <summary>
 /// Saves a <see cref="SnippetDocument"/> as a standalone .html/.htm file

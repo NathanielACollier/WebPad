@@ -3,7 +3,7 @@ using WebPad.Core;
 using WebPad.UserControls;
 using System.Xml.Linq;
 
-namespace WebPad.File
+namespace WebPad.SnippetFile
 {
     /// <summary>
     /// WPF-side file open handler. Shows the file dialog and maps the UI-agnostic
